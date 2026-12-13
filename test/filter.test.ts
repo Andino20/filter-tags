@@ -1,21 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { ExampleFilter } from "../src/filter";
+import { DmPageFilter } from "../src/filter";
 import { createCtx, createProcessedContent } from "./helpers";
 
-describe("ExampleFilter", () => {
-  it("filters drafts by default", () => {
-    const ctx = createCtx();
-    const filter = ExampleFilter();
-    const content = createProcessedContent({ frontmatter: { title: "Draft post", draft: true } });
+describe("DmPageFilter", () => {
+  const ctx = createCtx();
 
-    expect(filter.shouldPublish(ctx, content)).toBe(false);
+  it("removes pages tagged dm", () => {
+    const content = createProcessedContent({
+      frontmatter: { title: "Villain", tags: ["npc", "dm"] },
+    });
+    expect(DmPageFilter().shouldPublish(ctx, content)).toBe(false);
   });
 
-  it("allows drafts when configured", () => {
-    const ctx = createCtx();
-    const filter = ExampleFilter({ allowDrafts: true });
-    const content = createProcessedContent({ frontmatter: { title: "Draft post", draft: true } });
+  it("publishes other pages", () => {
+    const content = createProcessedContent({ frontmatter: { title: "Town", tags: ["location"] } });
+    expect(DmPageFilter().shouldPublish(ctx, content)).toBe(true);
+    expect(DmPageFilter().shouldPublish(ctx, createProcessedContent({}))).toBe(true);
+  });
 
-    expect(filter.shouldPublish(ctx, content)).toBe(true);
+  it("uses the configured tag", () => {
+    const content = createProcessedContent({ frontmatter: { title: "x", tags: ["gm-only"] } });
+    expect(DmPageFilter({ tag: "gm-only" }).shouldPublish(ctx, content)).toBe(false);
+    expect(DmPageFilter().shouldPublish(ctx, content)).toBe(true);
   });
 });

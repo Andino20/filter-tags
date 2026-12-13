@@ -1,42 +1,30 @@
-export { BuildCtx, CSSResource, ChangeEvent, JSResource, PageGenerator, PageMatcher, ProcessedContent, QuartzEmitterPlugin, QuartzEmitterPluginInstance, QuartzFilterPlugin, QuartzFilterPluginInstance, QuartzPageTypePlugin, QuartzPageTypePluginInstance, QuartzPluginData, QuartzTransformerPlugin, QuartzTransformerPluginInstance, StaticResources, VirtualPage } from '@quartz-community/types';
+export { BuildCtx, ProcessedContent, QuartzFilterPlugin, QuartzFilterPluginInstance, QuartzPluginData, QuartzTransformerPlugin, QuartzTransformerPluginInstance } from '@quartz-community/types';
 
-interface ExampleTransformerOptions {
-    /** Token used to highlight text, defaults to ==highlight== */
-    highlightToken: string;
-    /** Add a CSS class to all headings in the rendered HTML. */
-    headingClass: string;
-    /** Enable remark-gfm for tables/task lists. */
-    enableGfm: boolean;
-    /** Enable adding slug IDs to headings. */
-    addHeadingSlugs: boolean;
-}
-interface ExampleFilterOptions {
-    /** Allow pages marked draft: true to publish. */
-    allowDrafts: boolean;
-    /** Exclude pages that contain any of these frontmatter tags. */
-    excludeTags: string[];
-    /** Exclude paths that start with any of these prefixes (relative to content root). */
-    excludePathPrefixes: string[];
-}
-interface ExampleEmitterOptions {
-    /** Filename to emit at the site root. */
-    manifestSlug: string;
-    /** Whether to include the frontmatter block in the manifest. */
-    includeFrontmatter: boolean;
-    /** Extra metadata to write at the top level of the manifest. */
-    metadata: Record<string, unknown>;
-    /** Optional hook to transform the emitted manifest JSON string. */
-    transformManifest?: (json: string) => string;
-    /** Add a custom class to the emitted manifest <script> tag if used in HTML. */
-    manifestScriptClass?: string;
-}
-interface ExampleComponentOptions {
-    /** Text to prefix before the title */
-    prefix?: string;
-    /** Text to suffix after the title */
-    suffix?: string;
-    /** CSS class name to apply */
-    className?: string;
+/** Options shared by `DmContentTransformer` and `DmPageFilter`. Pass the same values to both. */
+interface DmFilterOptions {
+    /**
+     * The tag that marks DM-only content (without `#`, case-insensitive). A page whose frontmatter
+     * `tags` contain it (or a nested tag below it, like `dm/secret`) is not published; a heading
+     * containing `#<tag>` hides its whole section. Default `"dm"`.
+     */
+    tag: string;
+    /** Callout types whose callouts are removed, e.g. `> [!dm] Secret`. Default `["dm"]`. */
+    calloutTypes: string[];
+    /** Name of the start marker: `<!-- dm-start -->`. Default `"dm-start"`. */
+    startMarker: string;
+    /** Name of the end marker: `<!-- dm-end -->`. Default `"dm-end"`. */
+    endMarker: string;
+    /**
+     * Turn links and embeds that point at hidden pages into plain text (embeds are removed).
+     * Links to hidden pages are always left out of backlinks, the graph and the search index.
+     * Default `true`.
+     */
+    unlinkHiddenPages: boolean;
+    /**
+     * Fail the build when a start marker has no matching end marker, instead of hiding the rest of
+     * the note. Default `true`.
+     */
+    failOnUnclosedMarker: boolean;
 }
 
-export type { ExampleComponentOptions, ExampleEmitterOptions, ExampleFilterOptions, ExampleTransformerOptions };
+export type { DmFilterOptions };

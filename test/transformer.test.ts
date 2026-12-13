@@ -1,68 +1,122 @@
-import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkStringify from "remark-stringify";
-import { visit } from "unist-util-visit";
-import type { Element, ElementContent, Root } from "hast";
-import { ExampleTransformer } from "../src/transformer";
-import { createCtx } from "./helpers";
+import { VFile } from "vfile";
+import type { Element, Root } from "hast";
+import { DmContentTransformer } from "../src/transformer";
+import { resetHiddenSlugCache } from "../src/dm";
+import { assertFilePath, assertFullSlug, createCtx } from "./helpers";
 
-describe("ExampleTransformer", () => {
-  it("highlights text wrapped in the token", async () => {
-    const ctx = createCtx();
-    const transformer = ExampleTransformer({ highlightToken: "==" });
-    const plugins = transformer.markdownPlugins?.(ctx) ?? [];
+const vault = fs.mkdtempSync(path.join(os.tmpdir(), "dm-filter-"));
+const write = (fp: string, src: string) => {
+  fs.mkdirSync(path.dirname(path.join(vault, fp)), { recursive: true });
+  fs.writeFileSync(path.join(vault, fp), src);
+};
+write("Secret Cult.md", "---\ntags: [dm]\naliases: [The Cult]\n---\nSPOILER");
+write("npcs/Villain.md", "---\ntags:\n  - npc\n  - dm/arc1\n---\nSPOILER");
+write("Town.md", "---\ntags: [location]\n---\nPublic");
+afterAll(() => fs.rmSync(vault, { recursive: true, force: true }));
 
-    const file = await unified()
-      .use(remarkParse)
-      .use(plugins)
-      .use(remarkStringify)
-      .process("Hello ==Quartz==");
+const ctx = createCtx({
+  argv: { directory: vault },
+  allFiles: ["Secret Cult.md", "npcs/Villain.md", "Town.md"].map(assertFilePath),
+  allSlugs: ["secret-cult", "npcs/villain", "town", "the-cult"].map(assertFullSlug),
+});
+(ctx as typeof ctx & { aliases: Record<string, string> }).aliases = { "the-cult": "secret-cult" };
 
-    expect(String(file)).toContain("**Quartz**");
+const a = (slug: string, text: string): Element => ({
+  type: "element",
+  tagName: "a",
+  properties: { href: `./${slug}`, className: ["internal"], dataSlug: slug },
+  children: [{ type: "text", value: text }],
+});
+const p = (...children: Element["children"]): Element => ({
+  type: "element",
+  tagName: "p",
+  properties: {},
+  children,
+});
+const embed = (slug: string): Element => ({
+  type: "element",
+  tagName: "div",
+  properties: { className: ["transclude", "internal-embed"], dataUrl: slug },
+  children: [a(slug, `Transclude of ${slug}`)],
+});
+
+const run = async (tree: Root, links: string[], opts = {}) => {
+  const plugins = DmContentTransformer(opts).htmlPlugins?.(ctx) ?? [];
+  const file = new VFile("");
+  file.data = { slug: assertFullSlug("town"), links } as VFile["data"];
+  const out = (await unified().use(plugins).run(tree, file)) as Root;
+  return { tree: out, file };
+};
+
+const html = (node: Root | Element): string =>
+  node.children
+    .map((c) =>
+      c.type === "text"
+        ? c.value
+        : c.type === "element"
+          ? `<${c.tagName}>${html(c)}</${c.tagName}>`
+          : "",
+    )
+    .join("");
+
+describe("DmContentTransformer html stage", () => {
+  beforeEach(() => resetHiddenSlugCache());
+
+  it("turns links to hidden pages into text and keeps others", async () => {
+    const tree: Root = {
+      type: "root",
+      children: [
+        p(
+          { type: "text", value: "See " },
+          a("secret-cult", "Secret Cult"),
+          { type: "text", value: " near " },
+          a("town", "Town"),
+        ),
+      ],
+    };
+    const { tree: out } = await run(tree, []);
+    expect(html(out)).toBe("<p>See Secret Cult near <a>Town</a></p>");
+  });
+
+  it("unlinks links to hidden pages in subfolders, by alias and with anchors resolved to the page", async () => {
+    const tree: Root = { type: "root", children: [p(a("npcs/villain", "V"), a("the-cult", "C"))] };
+    const { tree: out } = await run(tree, []);
+    expect(html(out)).toBe("<p>VC</p>");
+  });
+
+  it("removes embeds of hidden pages", async () => {
+    const tree: Root = { type: "root", children: [embed("secret-cult"), embed("town")] };
+    const { tree: out } = await run(tree, []);
+    expect(out.children).toHaveLength(1);
+    expect(html(out)).toContain("Transclude of town");
+  });
+
+  it("scrubs hidden pages from file.data.links", async () => {
+    const { file } = await run({ type: "root", children: [] }, [
+      "secret-cult",
+      "npcs/villain",
+      "town",
+      "the-cult",
+    ]);
+    expect(file.data.links).toEqual(["town"]);
+  });
+
+  it("keeps links but still scrubs file.data.links with unlinkHiddenPages: false", async () => {
+    const tree: Root = { type: "root", children: [p(a("secret-cult", "Secret Cult"))] };
+    const { tree: out, file } = await run(tree, ["secret-cult"], { unlinkHiddenPages: false });
+    expect(html(out)).toBe("<p><a>Secret Cult</a></p>");
+    expect(file.data.links).toEqual([]);
   });
 });
 
-describe("ExampleTransformer heading ids", () => {
-  const heading = (tagName: string, ...children: ElementContent[]): Element => ({
-    type: "element",
-    tagName,
-    properties: {},
-    children,
-  });
-  const text = (value: string): ElementContent => ({ type: "text", value });
-
-  const ids = async (addHeadingSlugs: boolean, ...headings: Element[]) => {
-    const transformer = ExampleTransformer({ addHeadingSlugs });
-    const htmlPlugins = transformer.htmlPlugins?.(createCtx()) ?? [];
-    const tree = (await unified()
-      .use(htmlPlugins)
-      .run({ type: "root", children: headings } as Root)) as Root;
-    const found: unknown[] = [];
-    visit(tree, "element", (node: Element) => {
-      if (/^h[1-6]$/.test(node.tagName)) found.push(node.properties?.id);
-    });
-    return found;
-  };
-
-  it("slugs headings like GitHub and rehype-slug, numbering repeats", async () => {
-    expect(
-      await ids(
-        true,
-        heading("h1", text("Hello "), heading("em", text("World"))),
-        heading("h2", text("Hello World")),
-        heading("h3", text("监听 127.0.0.1（推荐）")),
-      ),
-    ).toEqual(["hello-world", "hello-world-1", "监听-127001推荐"]);
-  });
-
-  it("keeps an id a heading already has", async () => {
-    const own = heading("h2", text("Title"));
-    own.properties = { id: "custom" };
-    expect(await ids(true, own, heading("h2", text("Title")))).toEqual(["custom", "title"]);
-  });
-
-  it("adds no ids when addHeadingSlugs is off", async () => {
-    expect(await ids(false, heading("h1", text("Title")))).toEqual([undefined]);
+describe("DmContentTransformer text stage", () => {
+  it("strips DM sections in textTransform", () => {
+    const out = DmContentTransformer().textTransform?.(ctx, "a\n> [!dm]\n> SPOILER\n\nb") ?? "";
+    expect(out).not.toContain("SPOILER");
   });
 });
