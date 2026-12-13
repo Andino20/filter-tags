@@ -1,5 +1,5 @@
 {
-  "name": "quartz-dm-filter",
+  "name": "@andino20/quartz-dm-filter",
   "version": "0.2.0",
   "description": "Quartz 5 plugin that hides DM-only pages and sections (callouts, #dm headings, marker blocks) from the published site, including links, backlinks, graph and search.",
   "type": "module",

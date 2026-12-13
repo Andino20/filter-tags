@@ -1,4 +1,4 @@
-# quartz-dm-filter
+# @andino20/quartz-dm-filter
 
 A [Quartz 5](https://quartz.jzhao.xyz) plugin that keeps DM-only content of a tabletop campaign wiki
 off the published site: whole pages and single sections of a note. Hidden content leaves no trace in
@@ -64,6 +64,9 @@ backlink, and the table of contents does not list hidden headings.
 
 ## Installation
 
+The package is published to npm as [`@andino20/quartz-dm-filter`](https://www.npmjs.com/package/@andino20/quartz-dm-filter).
+To add it from GitHub:
+
 ```sh
 npx quartz plugin add github:andino20/quartz-dm-filter
 ```
@@ -72,7 +75,7 @@ or in `quartz.config.yaml`:
 
 ```yaml
 plugins:
-  - source: github:<you>/quartz-dm-filter
+  - source: github:andino20/quartz-dm-filter
     enabled: true
     order: 65 # after the built-in links step (60); this is the default
     options:
