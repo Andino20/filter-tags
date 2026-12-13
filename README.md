@@ -65,7 +65,7 @@ backlink, and the table of contents does not list hidden headings.
 ## Installation
 
 ```sh
-npx quartz plugin add github:<you>/quartz-dm-filter
+npx quartz plugin add github:andino20/quartz-dm-filter
 ```
 
 or in `quartz.config.yaml`:
@@ -97,11 +97,8 @@ pages) and a filter (`DmPageFilter`, which drops hidden pages). Both read the sa
 
 - **Attachments**: images and other files embedded only in DM notes are still copied to the site by
   Quartz's asset emitter. Keep DM-only attachments in a folder listed in `configuration.ignorePatterns`.
-- **The vault itself**: this plugin only controls the generated site. If your vault or Quartz repository
-  is public (e.g. on GitHub), the DM notes are public there.
 - **Link text**: a link to a hidden page keeps its text (`[[Secret Cult]]` shows "Secret Cult"). Write
   such mentions inside a hidden section if the name itself is a spoiler.
-- Check a build before sharing it, e.g. by searching the `public/` folder for a word from a secret.
 
 ## Development
 
