@@ -82,7 +82,7 @@
     "remark-stringify": "^11.0.0",
     "sass": "^1.97.3",
     "tsup": "^8.5.0",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.2",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.1.0",
     "vfile": "^6.0.3",
