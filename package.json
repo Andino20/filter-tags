@@ -69,9 +69,9 @@
     "@types/hast": "^3.0.4",
     "@types/mdast": "^4.0.4",
     "@types/node": "^24.10.0",
-    "@typescript-eslint/eslint-plugin": "^7.18.0",
-    "@typescript-eslint/parser": "^7.18.0",
-    "eslint": "^8.57.0",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^9.1.0",
     "hast-util-to-jsx-runtime": "^2.3.6",
     "mdast-util-find-and-replace": "^3.0.2",
@@ -86,7 +86,7 @@
     "unified": "^11.0.5",
     "unist-util-visit": "^5.1.0",
     "vfile": "^6.0.3",
-    "vitest": "^2.1.9"
+    "vitest": "^4.1.11"
   },
   "quartz": {
     "name": "dm-filter",
